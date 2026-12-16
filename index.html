@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>淡江課程快速查詢</title>
+<style>
+  :root{
+    --bg:#f4f4f6; --card:#ffffff; --ink:#1c1e24; --muted:#5d6472;
+    --line:#e2e4ea; --accent:#a6192e; --accent-ink:#ffffff;
+    --accent-soft:#fbeef0; --field:#ffffff; --code-bg:#f0f1f5;
+    --ok:#177245; --shadow:0 10px 34px rgba(20,22,30,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#121318; --card:#1c1e25; --ink:#f1f2f6; --muted:#a7adbb;
+      --line:#2e323d; --accent:#e0485f; --accent-ink:#ffffff;
+      --accent-soft:#33202a; --field:#16181f; --code-bg:#14161c;
+      --ok:#4cc38a; --shadow:0 10px 34px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang TC","PingFang SC","Microsoft JhengHei","Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  main{max-width:640px;margin:0 auto;padding:28px 18px 48px}
+  h1{font-size:1.45rem;line-height:1.3;margin:0 0 6px;font-weight:700;letter-spacing:.01em}
+  .lede{margin:0 0 22px;color:var(--muted);font-size:.98rem}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);padding:22px 20px;
+  }
+  .status{
+    display:none;align-items:flex-start;gap:10px;
+    background:var(--accent-soft);border:1px solid var(--line);
+    border-radius:12px;padding:13px 15px;margin-bottom:20px;font-size:.95rem;
+  }
+  .status.show{display:flex}
+  .status svg{flex:none;margin-top:2px;color:var(--accent)}
+  .status b{font-variant-numeric:tabular-nums}
+  .fields{display:grid;grid-template-columns:130px 1fr;gap:14px}
+  @media (max-width:480px){ .fields{grid-template-columns:1fr} }
+  label{display:block;font-size:.88rem;font-weight:600;margin-bottom:6px}
+  label .hint{font-weight:400;color:var(--muted)}
+  input[type="text"]{
+    width:100%;min-height:48px;padding:11px 13px;font-size:1.05rem;
+    color:var(--ink);background:var(--field);
+    border:1.5px solid var(--line);border-radius:10px;outline:none;
+    font-variant-numeric:tabular-nums;
+  }
+  input[type="text"]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  #classno{text-transform:uppercase;letter-spacing:.04em}
+  .actions{margin-top:20px}
+  button{font:inherit;cursor:pointer}
+  .primary{
+    display:flex;align-items:center;justify-content:center;gap:9px;
+    width:100%;min-height:54px;padding:13px 18px;
+    background:var(--accent);color:var(--accent-ink);
+    border:none;border-radius:12px;font-size:1.08rem;font-weight:700;
+  }
+  .primary:active{transform:translateY(1px)}
+  .primary:focus-visible,.copy:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+  .note{margin:12px 2px 0;color:var(--muted);font-size:.88rem;text-align:center}
+  .share{margin-top:26px}
+  .share h2{font-size:1.02rem;margin:0 0 6px}
+  .share p{margin:0 0 14px;color:var(--muted);font-size:.92rem}
+  .suffix{margin-bottom:12px}
+  .suffix .tag{font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:5px}
+  .suffix-row{display:flex;gap:8px;align-items:stretch}
+  .code{
+    flex:1;min-width:0;display:flex;align-items:center;
+    background:var(--code-bg);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.92rem;word-break:break-all;user-select:all;
+  }
+  .copy{
+    flex:none;min-height:44px;padding:10px 16px;
+    background:var(--card);color:var(--ink);
+    border:1.5px solid var(--line);border-radius:10px;font-weight:600;font-size:.92rem;
+  }
+  .copy.done{color:var(--ok);border-color:var(--ok)}
+  .example{
+    margin-top:18px;padding-top:16px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:.9rem;
+  }
+  .example code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    background:var(--code-bg);border-radius:6px;padding:2px 7px;color:var(--ink);
+    word-break:break-all;
+  }
+  .example p{margin:0 0 8px}
+  .example p:last-child{margin-bottom:0}
+  @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<main>
+  <h1>輸入課號，立即查詢</h1>
+  <p class="lede">查淡江大學課程資料。也可以把參數加在網址後面傳給別人，對方一開啟就會直接查到該門課。</p>
+
+  <div class="card">
+    <div class="status" id="status" role="status" aria-live="polite">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <span id="statusText"></span>
+    </div>
+
+    <!-- POST 到淡江查詢系統；func 固定為 go，R1 與 classno 為可見欄位 -->
+    <form id="queryForm" method="POST" action="https://esquery.tku.edu.tw/acad/query_result.asp" target="_blank">
+      <input type="hidden" name="func" value="go" />
+      <div class="fields">
+        <div>
+          <label for="R1">查詢類型 <span class="hint">R1</span></label>
+          <input type="text" id="R1" name="R1" value="7" inputmode="numeric" autocomplete="off" />
+        </div>
+        <div>
+          <label for="classno">課號 <span class="hint">classno</span></label>
+          <input type="text" id="classno" name="classno" placeholder="例如 B206" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        </div>
+      </div>
+      <div class="actions">
+        <button class="primary" type="submit" id="submitBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          開啟查詢結果
+        </button>
+        <p class="note" id="submitNote">查詢結果會在新分頁開啟（淡江大學課程查詢系統）。</p>
+      </div>
+    </form>
+
+    <section class="share" aria-labelledby="shareTitle">
+      <h2 id="shareTitle">產生帶參數的網址給別人</h2>
+      <p>填好上面的查詢類型與課號後，複製下面任一串參數，接在本頁的分享連結後面再傳出去。對方開啟後會自動查詢，不用再輸入。</p>
+
+      <div class="suffix">
+        <div class="tag">問號格式（query）</div>
+        <div class="suffix-row">
+          <span class="code" id="querySuffix">?R1=7&amp;classno=</span>
+          <button class="copy" type="button" data-copy="querySuffix">複製</button>
+        </div>
+      </div>
+
+      <div class="suffix">
+        <div class="tag">井字格式（hash，轉址時較不易被吃掉）</div>
+        <div class="suffix-row">
+          <span class="code" id="hashSuffix">#R1=7&amp;classno=</span>
+          <button class="copy" type="button" data-copy="hashSuffix">複製</button>
+        </div>
+      </div>
+
+      <div class="example">
+        <p>範例：分享連結後面加上 <code>?R1=7&amp;classno=B206</code></p>
+        <p>或加上 <code>#R1=7&amp;classno=B206</code>，兩種都能直接開啟 B206 的查詢結果。</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  var form = document.getElementById('queryForm');
+  var r1Input = document.getElementById('R1');
+  var classnoInput = document.getElementById('classno');
+  var statusBox = document.getElementById('status');
+  var statusText = document.getElementById('statusText');
+  var submitNote = document.getElementById('submitNote');
+  var querySuffix = document.getElementById('querySuffix');
+  var hashSuffix = document.getElementById('hashSuffix');
+
+  // 從網址讀參數：query 優先，其次 hash（#R1=7&classno=B206）
+  function readParams() {
+    var query = new URLSearchParams(window.location.search);
+    var hashRaw = window.location.hash.replace(/^#/, '');
+    var hash = new URLSearchParams(hashRaw);
+    function pick(name) {
+      var q = query.get(name);
+      if (q !== null && q !== '') return q;
+      var h = hash.get(name);
+      if (h !== null && h !== '') return h;
+      return q !== null ? q : h;
+    }
+    return { R1: pick('R1'), classno: pick('classno') };
+  }
+
+  function currentValues() {
+    return {
+      R1: r1Input.value.trim() || '7',
+      classno: classnoInput.value.trim().toUpperCase()
+    };
+  }
+
+  function refreshSuffixes() {
+    var v = currentValues();
+    var pair = 'R1=' + encodeURIComponent(v.R1) + '&classno=' + encodeURIComponent(v.classno);
+    querySuffix.textContent = '?' + pair;
+    hashSuffix.textContent = '#' + pair;
+  }
+
+  // 送出前正規化：課號轉大寫、R1 空白時補預設 7
+  form.addEventListener('submit', function () {
+    var v = currentValues();
+    r1Input.value = v.R1;
+    classnoInput.value = v.classno;
+    refreshSuffixes();
+  });
+
+  r1Input.addEventListener('input', refreshSuffixes);
+  classnoInput.addEventListener('input', refreshSuffixes);
+
+  // 複製參數後綴
+  var copyButtons = document.querySelectorAll('[data-copy]');
+  Array.prototype.forEach.call(copyButtons, function (btn) {
+    btn.addEventListener('click', function () {
+      var text = document.getElementById(btn.getAttribute('data-copy')).textContent;
+      function done() {
+        var original = btn.textContent;
+        btn.textContent = '已複製';
+        btn.classList.add('done');
+        setTimeout(function () {
+          btn.textContent = original;
+          btn.classList.remove('done');
+        }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+      } else {
+        fallbackCopy(text, done);
+      }
+    });
+  });
+
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { /* 使用者可長按上方文字手動複製 */ }
+    document.body.removeChild(ta);
+  }
+
+  // 初始化：套用網址參數
+  var params = readParams();
+  var urlR1 = params.R1 ? params.R1.trim() : '';
+  var urlClassno = params.classno ? params.classno.trim().toUpperCase() : '';
+  r1Input.value = urlR1 || '7';
+  classnoInput.value = urlClassno;
+  refreshSuffixes();
+
+  if (urlClassno) {
+    // 有課號：顯示讀到的參數並自動送出；按鈕保留供手動重送
+    statusText.innerHTML = '已從網址讀取參數：查詢類型 R1 = <b></b>、課號 classno = <b></b>，正在開啟查詢結果…';
+    var bolds = statusText.querySelectorAll('b');
+    bolds[0].textContent = r1Input.value;
+    bolds[1].textContent = urlClassno;
+    statusBox.classList.add('show');
+    submitNote.textContent = '若查詢結果沒有自動開啟（可能被瀏覽器擋下），請按上方「開啟查詢結果」手動送出。';
+    setTimeout(function () { form.submit(); }, 500);
+  } else {
+    classnoInput.focus({ preventScroll: true });
+  }
+})();
+</script>
+</body>
+</html>
