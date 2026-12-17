@@ -43,7 +43,7 @@
   }
   .status.show{display:flex}
   .status svg{flex:none;margin-top:2px;color:var(--accent)}
-  .status b{font-variant-numeric:tabular-nums}
+  .status b{font-variant-numeric:tabular-nums;white-space:pre;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   .fields{display:grid;grid-template-columns:130px 1fr;gap:14px}
   @media (max-width:480px){ .fields{grid-template-columns:1fr} }
   label{display:block;font-size:.88rem;font-weight:600;margin-bottom:6px}
@@ -111,7 +111,7 @@
     </div>
 
     <!-- POST 到淡江查詢系統；func 固定為 go，R1 與 classno 為可見欄位 -->
-    <form id="queryForm" method="POST" action="https://esquery.tku.edu.tw/acad_last/query_result.asp" target="_self">
+    <form id="queryForm" method="POST" action="https://esquery.tku.edu.tw/acad/query_result.asp" target="_blank">
       <input type="hidden" name="func" value="go" />
       <div class="fields">
         <div>
@@ -120,7 +120,7 @@
         </div>
         <div>
           <label for="classno">課號 <span class="hint">classno</span></label>
-          <input type="text" id="classno" name="classno" placeholder="例如 B206" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          <input type="text" id="classno" name="classno" placeholder="例如 B312（會自動補成 B  312）" autocomplete="off" autocapitalize="characters" spellcheck="false" />
         </div>
       </div>
       <div class="actions">
@@ -153,8 +153,8 @@
       </div>
 
       <div class="example">
-        <p>範例：分享連結後面加上 <code>?R1=7&amp;classno=B206</code></p>
-        <p>或加上 <code>#R1=7&amp;classno=B206</code>，兩種都能直接開啟 B206 的查詢結果。</p>
+        <p>範例：分享連結後面加上 <code>?R1=7&amp;classno=B312</code></p>
+        <p>或加上 <code>#R1=7&amp;classno=B312</code>，兩種都能直接開啟查詢結果；頁面會自動把 classno 補空白成「B&nbsp;&nbsp;312」（共 6 碼）再送出。</p>
       </div>
     </section>
   </div>
@@ -186,21 +186,40 @@
     return { R1: pick('R1'), classno: pick('classno') };
   }
 
+  // classno 正規化：移除所有空白（含全形空白）並轉大寫後，
+  // 在開頭英文字母（館別代碼）與其餘部分（房號）之間插入半形空白，補足 6 碼。
+  // 例：B312 → 「B  312」、SG101 → 「SG 101」；已達或超過 6 碼（如 AB1234）則不加空白。
+  function compactClassno(raw) {
+    return String(raw == null ? '' : raw).replace(/[\s\u3000]+/g, '').toUpperCase();
+  }
+
+  function normalizeClassno(raw) {
+    var compact = compactClassno(raw);
+    if (!compact || compact.length >= 6) return compact;
+    var match = compact.match(/^([A-Z]+)(.+)$/);
+    if (!match) return compact;
+    var pad = '';
+    for (var i = compact.length; i < 6; i++) pad += ' ';
+    return match[1] + pad + match[2];
+  }
+
   function currentValues() {
     return {
       R1: r1Input.value.trim() || '7',
-      classno: classnoInput.value.trim().toUpperCase()
+      // 送出用補足 6 碼的版本；分享後綴用未補空白的簡潔寫法（頁面開啟時會自動補）
+      classno: normalizeClassno(classnoInput.value),
+      classnoCompact: compactClassno(classnoInput.value)
     };
   }
 
   function refreshSuffixes() {
     var v = currentValues();
-    var pair = 'R1=' + encodeURIComponent(v.R1) + '&classno=' + encodeURIComponent(v.classno);
+    var pair = 'R1=' + encodeURIComponent(v.R1) + '&classno=' + encodeURIComponent(v.classnoCompact);
     querySuffix.textContent = '?' + pair;
     hashSuffix.textContent = '#' + pair;
   }
 
-  // 送出前正規化：課號轉大寫、R1 空白時補預設 7
+  // 送出前正規化：classno 補空白至 6 碼、R1 空白時補預設 7
   form.addEventListener('submit', function () {
     var v = currentValues();
     r1Input.value = v.R1;
@@ -245,17 +264,18 @@
     document.body.removeChild(ta);
   }
 
-  // 初始化：套用網址參數
+  // 初始化：套用網址參數（classno 先補空白至 6 碼；
+  // form.submit() 不會觸發 submit 事件，所以要在自動送出前就寫入補足後的版本）
   var params = readParams();
   var urlR1 = params.R1 ? params.R1.trim() : '';
-  var urlClassno = params.classno ? params.classno.trim().toUpperCase() : '';
+  var urlClassno = normalizeClassno(params.classno);
   r1Input.value = urlR1 || '7';
   classnoInput.value = urlClassno;
   refreshSuffixes();
 
   if (urlClassno) {
-    // 有課號：顯示讀到的參數並自動送出；按鈕保留供手動重送
-    statusText.innerHTML = '已從網址讀取參數：查詢類型 R1 = <b></b>、課號 classno = <b></b>，正在開啟查詢結果…';
+    // 有課號：顯示補足後的 classno 並自動送出；按鈕保留供手動重送
+    statusText.innerHTML = '已從網址讀取參數：查詢類型 R1 = <b></b>、課號 classno = 「<b></b>」（已補空白至 6 碼），正在開啟查詢結果…';
     var bolds = statusText.querySelectorAll('b');
     bolds[0].textContent = r1Input.value;
     bolds[1].textContent = urlClassno;
